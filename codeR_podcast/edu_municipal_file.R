@@ -23,14 +23,20 @@ library(car)
 edu_municipal <- read.csv("/home/roldan/econometria2_workspace/econometrics_podcast/bases_excel_csv/colombia_men_educacion_municipal.csv")
 view (edu_municipal)
 
+
+
+
 panel.edu_municipal= pdata.frame(edu_municipal, index= c("CÓDIGO_MUNICIPIO", "AÑO"))
+
+
 
 #DIMENSION
 pdim(panel.edu_municipal)
-
 pvar(panel.edu_municipal)
 
 
+
+#1. Relación de las variables en la base de datos----
 #calculemos promedio por año 
 mean_year <- edu_municipal %>%
   group_by(AÑO)  %>%
@@ -99,12 +105,21 @@ mean_departm %>%
 
 
 #aprobación media vs repitencia media
-ggplot(edu_municipal, aes(x = REPITENCIA_MEDIA, y =APROBACIÓN_MEDIA)) +
+ggplot(panel.edu_municipal, aes(x = REPITENCIA_MEDIA, y =APROBACIÓN_MEDIA)) +
   geom_point(alpha = 0.5) +
   geom_smooth(method = "lm", se = FALSE, color = "darkblue") +
   labs(title = "Aprobación media vs repitencia media (x)", 
        x = "..", y = "..") +
   theme_bw()
+
+#reprobación primaria vs deserción secundaria
+ggplot(edu_municipal, aes(x = DESERCIÓN_SECUNDARIA, y =REPROBACIÓN_PRIMARIA)) +
+  geom_point(alpha = 0.5) +
+  geom_smooth(method = "lm", se = FALSE, color = "darkblue") +
+  labs(title = "reprobación primaria vs deserción secundaria (x)", 
+       x = "..", y = "..") +
+  theme_bw()
+
 
 
 #Relaciones a lo largo del tiempo
@@ -122,3 +137,38 @@ ggplot(mean_year, aes(x = AÑO, y =COBERTURA_NETA_MEDIA)) +
   labs(title = "cobertura neta por año", 
        x = "..", y = "..") +
   theme_bw()
+
+#2. estimación modelo----
+#tasa aprobación ~  +tamaño promedio grupo + sedes conectadas internet + repitencia media 
+# + dummies pentagono oro
+
+modelo1 <- APROBACIÓN_MEDIA ~ TAMAÑO_PROMEDIO_DE_GRUPO + SEDES_CONECTADAS_A_INTERNET + REPITENCIA_PRIMARIA + REPITENCIA_SECUNDARIA
+
+pooled_modelo1 <- plm(modelo1, data = panel.edu_municipal, model = "pooling")
+fixed_modelo1  <- plm(modelo1, data = panel.edu_municipal, model = "within", effect = "individual")
+random_modelo1 <- plm(modelo1, data = panel.edu_municipal, model = "random", random.method = "walhus")
+FD_modelo1 <- plm(modelo1, data = edu_municipal, index = c("CÓDIGO_MUNICIPIO", "AÑO"), model = "fd")
+
+summary(pooled_modelo1)
+summary(fixed_modelo1)
+summary(random_modelo1)
+summary(FD_modelo1)
+
+#breusch ~ pagan
+print(plmtest(pooled_modelo1, effect = "individual", type = "bp"))
+
+#Hausman
+print(phtest(fixed_modelo1, random_modelo1))
+
+
+# 6.4. Wooldridge, como en la monitoría. Se usa el objeto de PD ya estimado.
+# h0 = "fe": H0 = sin correlación serial en los errores originales.
+# h0 = "fd": H0 = sin correlación serial en los errores diferenciados.
+# Si solo se rechaza la segunda, los resultados favorecen EF frente a PD.
+# Si se rechazan ambas, la prueba no decide cuál es más eficiente.
+print(pwfdtest(FD_modelo1, h0 = "fe"))
+print(pwfdtest(FD_modelo1, h0 = "fd"))
+
+#no decide la prueba
+
+
