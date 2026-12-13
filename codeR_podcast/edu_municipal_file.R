@@ -20,7 +20,7 @@ library(haven) #importar datos
 library (tidyverse)
 library(car)
 
-edu_municipal <- read.csv("/home/roldan/econometria2_workspace/podcast_econo2/datapanel_DB_forpodcast/bases_excel_csv/colombia_men_educacion_municipal.csv")
+edu_municipal <- read.csv("/home/roldan/econometria2_workspace/econometrics_podcast/bases_excel_csv/colombia_men_educacion_municipal.csv")
 view (edu_municipal)
 
 panel.edu_municipal= pdata.frame(edu_municipal, index= c("CÓDIGO_MUNICIPIO", "AÑO"))
@@ -29,6 +29,7 @@ panel.edu_municipal= pdata.frame(edu_municipal, index= c("CÓDIGO_MUNICIPIO", "A
 pdim(panel.edu_municipal)
 
 pvar(panel.edu_municipal)
+
 
 #calculemos promedio por año 
 mean_year <- edu_municipal %>%
@@ -44,6 +45,7 @@ mean_year <- edu_municipal %>%
             \(x) mean(x, na.rm=TRUE)))
 
 
+
 #calculamos promedio departamental
 mean_departm <- edu_municipal %>%
   group_by(CÓDIGO_DEPARTAMENTO) %>%
@@ -56,6 +58,7 @@ mean_departm <- edu_municipal %>%
                      REPROBACIÓN, REPROBACIÓN_TRANSICIÓN, REPROBACIÓN_PRIMARIA, REPROBACIÓN_SECUNDARIA, REPROBACIÓN_MEDIA,
                      REPITENCIA, REPITENCIA_TRANSICIÓN, REPITENCIA_PRIMARIA, REPITENCIA_SECUNDARIA, REPITENCIA_MEDIA),
                    \(x) mean(x, na.rm=TRUE)))
+
 
 
 
@@ -76,6 +79,8 @@ mean_departm %>%
   theme_minimal()
 
 
+
+#Tasa de matriculación promedio
 mean_departm %>%
   mutate(cod   = as.numeric(CÓDIGO_DEPARTAMENTO),
          grupo = ifelse(cod %in% pent, "Pentágono de oro", "Resto")) %>%
@@ -92,11 +97,28 @@ mean_departm %>%
   theme_minimal()
 
 
-#Relación .. 
-ggplot(mean_departm, aes(x = CÓDIGO_DEPARTAMENTO, y =APROBACIÓN)) +
+
+#aprobación media vs repitencia media
+ggplot(edu_municipal, aes(x = REPITENCIA_MEDIA, y =APROBACIÓN_MEDIA)) +
   geom_point(alpha = 0.5) +
   geom_smooth(method = "lm", se = FALSE, color = "darkblue") +
-  labs(title = "Relación entre ..", 
+  labs(title = "Aprobación media vs repitencia media (x)", 
        x = "..", y = "..") +
   theme_bw()
 
+
+#Relaciones a lo largo del tiempo
+ggplot(mean_year, aes(x = AÑO, y =COBERTURA_BRUTA_MEDIA)) +
+  geom_point(alpha = 0.4) +
+  geom_smooth(method = "lm", se = FALSE, color = "darkblue") +
+  labs(title = "cobertura bruta por año por año", 
+       x = "..", y = "..") +
+  theme_bw()
+
+#Relaciones a lo largo del tiempo
+ggplot(mean_year, aes(x = AÑO, y =COBERTURA_NETA_MEDIA)) +
+  geom_point(alpha = 0.4) +
+  geom_smooth(method = "lm", se = FALSE, color = "darkblue") +
+  labs(title = "cobertura neta por año", 
+       x = "..", y = "..") +
+  theme_bw()
