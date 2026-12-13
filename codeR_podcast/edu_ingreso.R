@@ -54,6 +54,7 @@ stopifnot(sd(datos$crecimiento_log_100) > 0)
 print(summary(datos[, c("desercion_media", "crecimiento_log_100",
                         "poblacion", "reprobacion_media_lag1")]))
 print(table(datos$anio))
+print(table(datos$desercion_media))
 
 # Cada municipio observado en el año pesa igual. La composición puede cambiar.
 # Estos promedios no son tasas nacionales ponderadas por matrícula.
