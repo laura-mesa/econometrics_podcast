@@ -204,7 +204,7 @@ print(resultado_final["crecimiento_log_100", ])
 panel$prom_crec <- Between(panel$crecimiento_log_100)
 panel$prom_pob <- Between(panel$ln_pob)
 panel$prom_repr <- Between(panel$reprobacion_media_lag1)
-ampliada <- update(ecuacion, . ~ . + prom_crec + prom_pob + prom_repr)
+ampliada <- update(edu, . ~ . + prom_crec + prom_pob + prom_repr)
 Mundlak <- plm(ampliada, data = panel, model = "pooling")
 V_mundlak <- vcovHC(Mundlak, method = "arellano", type = "HC1", cluster = "group")
 # H0 = los tres coeficientes de las medias son cero. Rechazar apoya EF.
