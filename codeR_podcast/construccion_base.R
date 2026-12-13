@@ -1,14 +1,15 @@
 # ============================================================
 # Panel municipal Colombia 2011-2024
 # ============================================================
+# Ejecuta el script desde el proyecto que contiene la carpeta bases_excel_csv.
+# Solo si faltan paquetes, ejecuta la línea siguiente sin el signo #.
+# install.packages(c("readxl", "dplyr", "here"))
 library(readxl)
 library(dplyr)
-library(tidyr)
 
 
 # --- 1. Carpeta de trabajo ----------------------------------
 # Ajusta esta ruta a tu carpeta con los archivos originales
-if (!requireNamespace("here", quietly = TRUE)) install.packages("here")
 library(here)
 
 carpeta <- here("bases_excel_csv")
@@ -18,14 +19,18 @@ f_vam <- here("bases_excel_csv", "anex-PIBDep-ValorAgreMuni-2011-2024p.xlsx")
 f_dep <- here("bases_excel_csv", "anex-PIBDep-departamento-2025pr.xlsx")
 f_pib <- here("bases_excel_csv", "anex-PIBDep-TotalDep-2025pr.xlsx")
 
-destino <- here("bases_excel_csv", "Panel_municipal_2011_2024.csv")
+# La copia enviada del anexo municipal incluye (2) al final del nombre.
+if (!file.exists(f_vam)) {
+  f_vam <- here("bases_excel_csv", "anex-PIBDep-ValorAgreMuni-2011-2024p(2).xlsx")
+}
+stopifnot(file.exists(f_men), file.exists(f_vam), file.exists(f_dep), file.exists(f_pib))
 
 anios <- 2011:2024
 
 # --- 2. Utilidades simples ----------------------------------
 # Quitar tildes y normalizar texto
 sin_tildes <- function(x) {
-  iconv(x, to = "ASCII//TRANSLIT")
+  chartr("ÁÉÍÓÚÜÑáéíóúüñ", "AEIOUUNaeiouun", enc2utf8(x))
 }
 normalizar <- function(x) gsub("[^a-z]", "", tolower(sin_tildes(x)))
 
@@ -181,7 +186,7 @@ stopifnot(max(abs(revision$vab_nominal - revision$vam_nominal_mun)) < 1e-4)
 
 # Agregar deflactor al VAM municipal
 vam <- vam %>%
-  left_join(departamentos %>% select(cod_departamento, anio, deflactor_vab_dep),
+  left_join(departamentos %>% dplyr::select(cod_departamento, anio, deflactor_vab_dep),
             by = c("cod_departamento", "anio"))
 
 # ============================================================
@@ -207,32 +212,49 @@ panel <- panel %>%
   group_by(cod_municipio) %>%
   arrange(anio, .by_group = TRUE) %>%
   mutate(
-    # Rezago del log del VAM
-    ln_vam_lag = lag(ln_vam_ajustado),
+    # dplyr::lag toma la fila previa. Verificamos que sea el año anterior.
+    consecutivo = anio == dplyr::lag(anio) + 1,
+    ln_vam_lag = if_else(consecutivo, dplyr::lag(ln_vam_ajustado), NA_real_),
     
     # Crecimiento en % (100 * diff log)
     crecimiento_log_100 = 100 * (ln_vam_ajustado - ln_vam_lag),
     
     # Crecimiento % simple
-    vam_lag       = lag(vam_ajustado),
+    vam_lag = if_else(consecutivo, dplyr::lag(vam_ajustado), NA_real_),
     crecimiento_pct = 100 * (vam_ajustado / vam_lag - 1),
     
     # Rezagos de reprobación/repitencia (si existen)
     across(
       any_of(c("reprobacion_secundaria", "reprobacion_media",
                "repitencia_secundaria", "repitencia_media")),
-      ~ lag(.x),
+      ~ if_else(consecutivo, dplyr::lag(.x), NA_real_),
       .names = "{.col}_lag1"
     )
   ) %>%
-  ungroup()
+  ungroup() %>%
+  dplyr::select(-consecutivo)
 
-# Quitar rezagos que no cumplen la condición (año no consecutivo)
-# group_by + lag ya lo garantiza porque está agrupado por municipio.
+# 9A. Corregir la población ANTES de crear las submuestras.
+print(head(panel[, c("cod_municipio", "municipio", "anio", "desercion_media")]))
 
-# ============================================================
-# 9. Muestras de estimación
-# ============================================================
+# Cada municipio debe aparecer una sola vez por año.
+stopifnot(!anyDuplicated(panel[c("cod_municipio", "anio")]))
+
+# En el CSV de este proyecto varios conteos de 2021 quedaron divididos por 1000.
+# Ejemplo: el CSV dice 379.616 para Medellín y el conteo correcto es 379616.
+# En tres casos se perdieron los ceros finales: 2, 1 y 13 representan miles.
+# Se verificaron con 2020 y 2022. La corrección solo se aplica a esta base.
+panel$poblacion <- panel$poblacion_5_16
+fraccion   <- panel$poblacion != round(panel$poblacion)
+tres_casos <- panel$cod_municipio %in% c("17272", "68147", "70713") & panel$poblacion < 100
+corregir   <- which(panel$anio == 2021 & (fraccion | tres_casos))
+panel$poblacion[corregir] <- round(panel$poblacion[corregir] * 1000)
+print(length(corregir))  # 928 en el CSV recibido
+
+# Control con la fila NACIONAL de 2021 del archivo original del MEN.
+stopifnot(sum(panel$poblacion[panel$anio == 2021]) == 9548263)
+
+# 9B. Muestras de estimación. Ahora también incluyen la población corregida.
 panel <- panel %>%
   mutate(
     muestra_secundaria = as.integer(!is.na(crecimiento_log_100) & !is.na(desercion_secundaria)),
@@ -244,9 +266,24 @@ secundaria <- panel %>% filter(muestra_secundaria == 1)
 media      <- panel %>% filter(muestra_media == 1)
 comparacion<- panel %>% filter(muestra_comun == 1)
 
-# ============================================================
-# 10. Exportar
-# ============================================================
-destino <- file.path(carpeta, "panel_municipal_2011_2024.csv")
-write.csv(panel, destino, row.names = FALSE, na = "", fileEncoding = "UTF-8")
 
+# 9C. Reservar solo las variables que necesita la ecuación de educación media.
+# No aplicamos na.omit al panel completo.
+datos <- media %>%
+  dplyr::select(cod_municipio, anio, desercion_media, crecimiento_log_100,
+                poblacion, reprobacion_media_lag1)
+
+cat("Panel completo:", nrow(panel), "\n")                    # 15704
+cat("Muestra de media sin limpiar:", nrow(datos), "\n")     # 14057
+print(colSums(is.na(datos)))   # 102 en reprobacion_media_lag1
+datos <- na.omit(datos)
+datos <- datos[order(datos$cod_municipio, datos$anio), ]
+stopifnot(all(datos$poblacion > 0))
+datos$ln_pob <- log(datos$poblacion)
+cat("Muestra final para la ecuación:", nrow(datos), "\n")    # 13955
+cat("Códigos municipales:", n_distinct(datos$cod_municipio), "\n")  # 1122
+
+# 10. Exportar solo la muestra de educación media lista para la estimación.
+# Los demás objetos se conservan en memoria. No se eliminan archivos previos.
+destino <- file.path(carpeta, "datos_media_2012_2024.csv")
+write.csv(datos, destino, row.names = FALSE, na = "", fileEncoding = "UTF-8")
