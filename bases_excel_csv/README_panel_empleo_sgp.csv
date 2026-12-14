@@ -1,0 +1,36 @@
+variable,nombre_original,bloque,fuente,descripcion,transformacion,n_datos,anios
+anio,AÑO,identificador,DIVIPOLA - DANE,Año,,17910,2009-2024
+cod_municipio,CÓDIGO_MUNICIPIO,identificador,DIVIPOLA - DANE,"Código DIVIPOLA del municipio (texto, 5 dígitos)",,17910,2009-2024
+municipio,MUNICIPIO,identificador,DIVIPOLA - DANE,Nombre del municipio (DIVIPOLA),,17910,2009-2024
+cod_departamento,CÓDIGO_DEPARTAMENTO,identificador,DIVIPOLA - DANE,"Código DIVIPOLA del departamento (texto, 2 dígitos)",,17910,2009-2024
+departamento,DEPARTAMENTO,identificador,DIVIPOLA - DANE,Nombre del departamento (DIVIPOLA),,17910,2009-2024
+poblacion_total,POBLACION_TOTAL,empleo formal (PILA / DANE),Cotizantes: FILCO-MinTrabajo (PILA) vía TerriData-DNP; población y PET: DANE proyecciones CNPV 2018,Población total proyectada (personas),,8824,2009-2016
+ln_poblacion_total,ln_POBLACION_TOTAL,empleo formal (PILA / DANE),Cotizantes: FILCO-MinTrabajo (PILA) vía TerriData-DNP; población y PET: DANE proyecciones CNPV 2018,Log de la población total,log(poblacion_total),8824,2009-2016
+pet,PET,empleo formal (PILA / DANE),Cotizantes: FILCO-MinTrabajo (PILA) vía TerriData-DNP; población y PET: DANE proyecciones CNPV 2018,"Población en edad de trabajar, 15 años o más (personas)",,8824,2009-2016
+ln_pet,ln_PET,empleo formal (PILA / DANE),Cotizantes: FILCO-MinTrabajo (PILA) vía TerriData-DNP; población y PET: DANE proyecciones CNPV 2018,Log de la PET,log(pet),8824,2009-2016
+cotizantes,COTIZANTES,empleo formal (PILA / DANE),Cotizantes: FILCO-MinTrabajo (PILA) vía TerriData-DNP; población y PET: DANE proyecciones CNPV 2018,"Cotizantes PILA, promedio mensual del año (personas)",,8816,2009-2016
+ln1p_cotizantes,ln1p_COTIZANTES,empleo formal (PILA / DANE),Cotizantes: FILCO-MinTrabajo (PILA) vía TerriData-DNP; población y PET: DANE proyecciones CNPV 2018,Log de 1 + cotizantes,log(1 + cotizantes),8816,2009-2016
+tasa_formal_pet,TASA_FORMAL_PET,empleo formal (PILA / DANE),Cotizantes: FILCO-MinTrabajo (PILA) vía TerriData-DNP; población y PET: DANE proyecciones CNPV 2018,Tasa de empleo formal: cotizantes por cada 100 personas de la PET (%),100 * cotizantes / pet,8816,2009-2016
+ln1p_tasa_formal_pet,ln1p_TASA_FORMAL_PET,empleo formal (PILA / DANE),Cotizantes: FILCO-MinTrabajo (PILA) vía TerriData-DNP; población y PET: DANE proyecciones CNPV 2018,Log de 1 + tasa de empleo formal,log(1 + tasa_formal_pet),8816,2009-2016
+poblacion_5_16,POBLACIÓN_5_16,educación (MEN),Ministerio de Educación Nacional (colombia_men_educacion_municipal.csv),Población de 5 a 16 años (personas),,15698,2011-2024
+ln_poblacion_5_16,ln_POBLACIÓN_5_16,educación (MEN),Ministerio de Educación Nacional (colombia_men_educacion_municipal.csv),Log de la población de 5 a 16 años,log(poblacion_5_16),15698,2011-2024
+tasa_matriculacion_5_16,TASA_MATRICULACIÓN_5_16,educación (MEN),Ministerio de Educación Nacional (colombia_men_educacion_municipal.csv),Tasa de matriculación 5-16 años (%),,15589,2011-2024
+cobertura_neta,COBERTURA_NETA,educación (MEN),Ministerio de Educación Nacional (colombia_men_educacion_municipal.csv),Cobertura neta total (%),,15593,2011-2024
+cobertura_neta_media,COBERTURA_NETA_MEDIA,educación (MEN),Ministerio de Educación Nacional (colombia_men_educacion_municipal.csv),Cobertura neta en media (%),,15611,2011-2024
+cobertura_bruta,COBERTURA_BRUTA,educación (MEN),Ministerio de Educación Nacional (colombia_men_educacion_municipal.csv),Cobertura bruta total (%),,15636,2011-2024
+cobertura_bruta_media,COBERTURA_BRUTA_MEDIA,educación (MEN),Ministerio de Educación Nacional (colombia_men_educacion_municipal.csv),Cobertura bruta en media (%),,15577,2011-2024
+tamano_promedio_grupo,TAMAÑO_PROMEDIO_DE_GRUPO,educación (MEN),Ministerio de Educación Nacional (colombia_men_educacion_municipal.csv),Tamaño promedio de grupo (estudiantes),,7572,2011-2017
+sedes_conectadas_internet,SEDES_CONECTADAS_A_INTERNET,educación (MEN),Ministerio de Educación Nacional (colombia_men_educacion_municipal.csv),Sedes conectadas a internet (%),,7768,2011-2017
+desercion,DESERCIÓN,educación (MEN),Ministerio de Educación Nacional (colombia_men_educacion_municipal.csv),Deserción total (%),,15562,2011-2024
+desercion_transicion,DESERCIÓN_TRANSICIÓN,educación (MEN),Ministerio de Educación Nacional (colombia_men_educacion_municipal.csv),Deserción en transición (%),,14801,2011-2024
+desercion_primaria,DESERCIÓN_PRIMARIA,educación (MEN),Ministerio de Educación Nacional (colombia_men_educacion_municipal.csv),Deserción en primaria (%),,15462,2011-2024
+desercion_secundaria,DESERCIÓN_SECUNDARIA,educación (MEN),Ministerio de Educación Nacional (colombia_men_educacion_municipal.csv),Deserción en secundaria (%),,15434,2011-2024
+desercion_media,DESERCIÓN_MEDIA,educación (MEN),Ministerio de Educación Nacional (colombia_men_educacion_municipal.csv),Deserción en media (%),,14970,2011-2024
+ln1p_desercion_media,ln1p_DESERCIÓN_MEDIA,educación (MEN),Ministerio de Educación Nacional (colombia_men_educacion_municipal.csv),Log de 1 + deserción en media,log(1 + desercion_media),14970,2011-2024
+repitencia,REPITENCIA,educación (MEN),Ministerio de Educación Nacional (colombia_men_educacion_municipal.csv),Repitencia total (%),,15561,2011-2024
+repitencia_media,REPITENCIA_MEDIA,educación (MEN),Ministerio de Educación Nacional (colombia_men_educacion_municipal.csv),Repitencia en media (%),,15565,2011-2024
+sgp_cop,sgp_cop,SGP y crecimiento,"panel_reprobacion.csv (SGP educación, DNP)",SGP total (pesos corrientes),,14171,2012-2024
+ln_sgp_cop,ln_sgp_cop,SGP y crecimiento,"panel_reprobacion.csv (SGP educación, DNP)",Log del SGP total,log(sgp_cop),14171,2012-2024
+sgp_pc,sgp_pc,SGP y crecimiento,"panel_reprobacion.csv (SGP educación, DNP)",SGP por persona (pesos),,14171,2012-2024
+ln_sgp_pc,ln_sgp,SGP y crecimiento,"panel_reprobacion.csv (SGP educación, DNP)",Log del SGP por persona (antes ln_sgp),log(sgp_pc),14171,2012-2024
+crecimiento,crecimiento,SGP y crecimiento,"panel_reprobacion.csv (SGP educación, DNP)","Crecimiento (%), tal como viene en panel_reprobacion",,14171,2012-2024
