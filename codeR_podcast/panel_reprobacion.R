@@ -14,37 +14,22 @@ library(lmtest)
 library(sandwich)
 
 # Variables necesarias para estimar el modelo.
-# Variables necesarias para estimar el modelo.
 variables <- c("reprobacion", "ln_sgp", "cobertura", "crecimiento",
-               "pentagono", "matricula", "ln_poblacion", "grande")
+               "pentagono", "matricula", "ln_poblacion")
 
 datos <- read.csv(file.choose(), fileEncoding = "UTF-8",
                   colClasses = c(cod_municipio = "character"))
 
 datos <- datos[order(datos$cod_municipio, datos$anio), ]
-
-# Verificar variables dummy
-table(datos$pentagono)
-table(datos$grande)
-
 print(head(datos))
 print(summary(datos[variables]))
-
-# Distribución de las dummies por año
 print(table(datos$anio, datos$pentagono))
-print(table(datos$anio, datos$grande))
-
-# Matriz de correlaciones
 print(round(cor(datos[variables]), 2))
-
-# Promedio de reprobación según clasificación municipal
 print(aggregate(reprobacion ~ pentagono, datos, mean))
-print(aggregate(reprobacion ~ grande, datos, mean))
 
 # Promedios simples de municipios. Cada municipio tiene el mismo peso.
 medias <- aggregate(cbind(reprobacion, sgp_pc) ~ anio, datos, mean)
 print(medias)
-
 plot(medias$anio, medias$reprobacion, type = "b", pch = 19, col = "#11665E",
      main = "Reprobación en educación media", xlab = "Año", ylab = "Promedio municipal (%)")
 plot(medias$anio, medias$sgp_pc, type = "b", pch = 19, col = "#365584",
@@ -53,6 +38,7 @@ plot(medias$anio, medias$sgp_pc, type = "b", pch = 19, col = "#365584",
 
 #Graficas respecto a la variable dependiente
 # Relación entre las variables independientes y la dependiente
+
 par(mfrow = c(2,3))
 
 plot(datos$ln_sgp, datos$reprobacion,
@@ -91,34 +77,22 @@ abline(lm(reprobacion ~ ln_poblacion, data = datos),
        col = "darkred", lwd = 2)
 par(mfrow = c(1,1))
 
-# Gráficas de las variables dummy
-par(mfrow = c(1,2))
-
 boxplot(reprobacion ~ pentagono, data = datos,
         main = "Pentágono de Oro",
         names = c("Otros territorios", "Pentágono"),
-        ylab = "Reprobación (%)",
+        ylab = "Reprobación",
         col = c("lightblue", "lightgreen"))
-
-boxplot(reprobacion ~ grande, data = datos,
-        main = "Tamaño poblacional del municipio",
-        names = c("Hasta 100.000 hab.", "Más de 100.000 hab."),
-        ylab = "Reprobación (%)",
-        col = c("lightblue", "lightgreen"))
-
-par(mfrow = c(1,1))
 
 
 # 1. Convertir a panel y revisar la variación ------------------------------
 panel <- pdata.frame(datos, index = c("cod_municipio", "anio"))
-
 print(pdim(panel))
-print(pvar(panel[variables]))
+print(pvar(panel[variables])) # Pentágono cambia entre municipios, pero siempre vale lo mismo en cada uno.
 
 # 2. Estimar los cuatro modelos ----------------------------
 
 # Y = reprobación en media. Las demás variables son explicativas.
-repro <- reprobacion ~ ln_sgp * grande + cobertura + crecimiento +
+repro <- reprobacion ~ ln_sgp + cobertura + crecimiento +
   matricula + ln_poblacion
 formula_grupo <- update(repro, . ~ . + pentagono)
 
@@ -155,8 +129,6 @@ print(summary(diferencias))
 print(pFtest(fijos, mco))            # H0: basta el modelo combinado.
 print(plmtest(mco, type = "bp"))     # H0: la varianza del efecto municipal es cero.
 print(phtest(fijos, aleatorios))     # H0: las diferencias no son sistemáticas.
-pwfdtest(diferencias, h0 = "fe") # Wooldridge, autocorrelación en los errores
-pwfdtest(diferencias, h0 = "fd") # Wooldridge, autocorrelación en los errores diferenciados
 
 print(bptest(mco))                   # H0: varianza constante en MCO combinados.
 print(pwartest(fijos))               # H0: no hay autocorrelación en los errores de EF.
