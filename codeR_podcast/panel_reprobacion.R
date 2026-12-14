@@ -1,10 +1,5 @@
 # ECONOMETRÍA II | ¿Cómo se relacionan los recursos educativos y la reprobación?
 # Datos de panel municipal de Colombia, 2012-2024. Sin rezagos.
-# Guías: Monitoría 9 y Notas de clase Datos de Panel (caps. 4 a 6).
-#
-# En RStudio, ejecuta con Source o por bloques en orden con Ctrl + Enter.
-# Al abrirse el explorador selecciona base_unificada.csv. El original se conserva.
-# Si prefieres empezar con Panel_reprobacion.csv, lee la nota de la sección 3.
 
 # 0. Paquetes --------------------------------------------------------------
 # Instala solo la primera vez, quitando el signo # de la siguiente línea.
@@ -14,9 +9,8 @@ library(lmtest)
 library(sandwich)
 
 # Variables necesarias para estimar el modelo.
-# Variables necesarias para estimar el modelo.
 variables <- c("reprobacion", "ln_sgp", "cobertura", "crecimiento",
-               "pentagono", "matricula", "ln_poblacion", "grande")
+               "pentagono", "matricula", "ln_poblacion")
 
 datos <- read.csv(file.choose(), fileEncoding = "UTF-8",
                   colClasses = c(cod_municipio = "character"))
@@ -25,21 +19,18 @@ datos <- datos[order(datos$cod_municipio, datos$anio), ]
 
 # Verificar variables dummy
 table(datos$pentagono)
-table(datos$grande)
 
 print(head(datos))
 print(summary(datos[variables]))
 
 # Distribución de las dummies por año
 print(table(datos$anio, datos$pentagono))
-print(table(datos$anio, datos$grande))
 
 # Matriz de correlaciones
 print(round(cor(datos[variables]), 2))
 
 # Promedio de reprobación según clasificación municipal
 print(aggregate(reprobacion ~ pentagono, datos, mean))
-print(aggregate(reprobacion ~ grande, datos, mean))
 
 # Promedios simples de municipios. Cada municipio tiene el mismo peso.
 medias <- aggregate(cbind(reprobacion, sgp_pc) ~ anio, datos, mean)
@@ -92,21 +83,12 @@ abline(lm(reprobacion ~ ln_poblacion, data = datos),
 par(mfrow = c(1,1))
 
 # Gráficas de las variables dummy
-par(mfrow = c(1,2))
 
 boxplot(reprobacion ~ pentagono, data = datos,
         main = "Pentágono de Oro",
         names = c("Otros territorios", "Pentágono"),
         ylab = "Reprobación (%)",
         col = c("lightblue", "lightgreen"))
-
-boxplot(reprobacion ~ grande, data = datos,
-        main = "Tamaño poblacional del municipio",
-        names = c("Hasta 100.000 hab.", "Más de 100.000 hab."),
-        ylab = "Reprobación (%)",
-        col = c("lightblue", "lightgreen"))
-
-par(mfrow = c(1,1))
 
 
 # 1. Convertir a panel y revisar la variación ------------------------------
@@ -118,7 +100,7 @@ print(pvar(panel[variables]))
 # 2. Estimar los cuatro modelos ----------------------------
 
 # Y = reprobación en media. Las demás variables son explicativas.
-repro <- reprobacion ~ ln_sgp * grande + cobertura + crecimiento +
+repro <- reprobacion ~ ln_sgp + cobertura + crecimiento +
   matricula + ln_poblacion
 formula_grupo <- update(repro, . ~ . + pentagono)
 
@@ -234,5 +216,9 @@ resultado <- coeftest(fijos, vcov. = errores)
 print(resultado)
 cat("R2 dentro de los municipios:", summary(fijos)$r.squared[1], "\n")
 
-
+# Significancia global del modelo con errores robustos
+pwaldtest(fijos, test = "Chisq",
+          vcov = vcovHC(fijos,
+                        method = "arellano",
+                        cluster = "group"))
 
